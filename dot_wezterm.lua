@@ -210,8 +210,10 @@ instance_manager.auto_restore_on_startup = function()
 		return
 	end
 	local function show(attempts_left)
-		local gui_win = window:gui_window()
-		if gui_win then
+		-- gui_window() throws (not nil) until the window is up, which used to
+		-- kill this poll on its first try
+		local ok, gui_win = pcall(window.gui_window, window)
+		if ok and gui_win then
 			wezterm.log_info("resurrect: showing startup menu")
 			instance_manager.show_instance_selector(gui_win, gui_win:active_pane(), {
 				-- Only safe here, the startup window is a blank shell
@@ -240,8 +242,15 @@ wezterm.on("gui-startup", function()
 	if #mux.all_windows() == 0 then
 		mux.spawn_window({})
 	end
+end)
+-- Windows have no GUI yet during gui-startup (gui_window() throws), so
+-- maximize once the GUI attaches
+wezterm.on("gui-attached", function()
 	for _, window in ipairs(mux.all_windows()) do
-		window:gui_window():maximize()
+		local ok, gui_win = pcall(window.gui_window, window)
+		if ok and gui_win then
+			gui_win:maximize()
+		end
 	end
 end)
 
