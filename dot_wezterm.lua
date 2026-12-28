@@ -74,8 +74,10 @@ config.keys = {
 	},
 }
 
--- Registers its own gui-startup handler (restore prompt), so call it before ours
-resurrect.setup(config)
+-- Registers its own gui-startup handler (restore prompt), so call it before ours.
+-- Saves older than retention_days are deleted at startup. The default of 7
+-- wiped the last session after a week-plus away (holidays, sick days).
+resurrect.setup(config, { retention_days = 90 })
 
 -- WezTerm loads the config more than once per launch and each load picked a
 -- new session id, leaving blank orphan saves. GLOBAL survives reloads.
